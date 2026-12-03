@@ -1,73 +1,83 @@
 advent_of_code::solution!(3);
 
+struct Forest {
+    grid: Vec<bool>,
+    width: usize,
+    height: usize,
+    trees: Vec<(usize, usize)>,
+}
+
+impl Forest {
+    fn parse(input: &str) -> Self {
+        let width = input.lines().map(str::len).max().unwrap_or(0);
+        let height = input.lines().count();
+
+        let mut grid = vec![false; width * height];
+        let mut trees = Vec::new();
+        for (y, line) in input.lines().enumerate() {
+            for (x, _) in line.bytes().enumerate().filter(|&(_, b)| b == b'#') {
+                grid[y * width + x] = true;
+                trees.push((x, y));
+            }
+        }
+        Self { grid, width, height, trees }
+    }
+
+    #[inline]
+    fn is_tree(&self, x: usize, y: usize) -> bool {
+        x < self.width && y < self.height && self.grid[y * self.width + x]
+    }
+
+    #[inline]
+    fn is_tree_at(&self, x: i32, y: i32) -> bool {
+        x >= 0 && y >= 0 && self.is_tree(x as usize, y as usize)
+    }
+}
+
 pub fn part_one(input: &str) -> Option<u64> {
+    let forest = Forest::parse(input);
 
-    let mut tree_positions: Vec<(u32, u32)> = Vec::new();
-    let height = input.lines().count() as u32;
-
-    for (y, line) in input.lines().enumerate() {
-        for i in 0..line.len() {
-            if line.chars().nth(i) == Some('#') {
-                tree_positions.push((i as u32, y as u32));
+    let mut count = 0;
+    for &(x, y) in &forest.trees {
+        // The square can't extend past the right or bottom edge.
+        let max_side = (forest.width - x).min(forest.height - y);
+        for s in 1..max_side {
+            if forest.is_tree(x + s, y)
+                && forest.is_tree(x, y + s)
+                && forest.is_tree(x + s, y + s)
+            {
+                count += 1;
             }
         }
     }
 
-    let mut counter = 0;
-
-    for (x, y) in &tree_positions {
-        for i in 1..height-*y {
-
-            match tree_positions.contains(&(*x, *y+i)) && tree_positions.contains(&(*x+i, *y+i))  && tree_positions.contains(&(*x+i, *y)) {
-                true => {
-                    counter += 1;
-                }
-                false => (),
-            }
-        }
-    }
-
-    Some(counter)
+    Some(count)
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    /*
-    same as part_one but the square check needs to account for rotated squares as well
-    */
-    let mut tree_positions: Vec<(i32, i32)> = Vec::new();
-    let height = input.lines().count() as i32 * 2;
+    let forest = Forest::parse(input);
+    let trees = &forest.trees;
 
-    for (y, line) in input.lines().enumerate() {
-        for i in 0..line.len() {
-            if line.chars().nth(i) == Some('#') {
-                tree_positions.push((i as i32, y as i32));
+    // Each square is counted once: A is its top corner (leftmost on a tie) and
+    // B = A + (dx, dy) with dx >= 1, dy >= 0. Rotating that side by 90° gives the
+    // other two corners: A + (-dy, dx) and B + (-dy, dx).
+    // `trees` is in reading order, so every B after A already has dy >= 0.
+    let mut count = 0;
+    for (i, &(ax, ay)) in trees.iter().enumerate() {
+        let (ax, ay) = (ax as i32, ay as i32);
+        for &(bx, by) in &trees[i + 1..] {
+            let (bx, by) = (bx as i32, by as i32);
+            let (dx, dy) = (bx - ax, by - ay);
+            if dx >= 1
+                && forest.is_tree_at(ax - dy, ay + dx)
+                && forest.is_tree_at(bx - dy, by + dx)
+            {
+                count += 1;
             }
         }
     }
 
-    let mut counter = 0;
-
-    for (x, y) in &tree_positions {
-        //println!("Checking for squares with top left corner at ({}, {})", x, y);
-        for i in 1..height-*y {
-            for offset in 0..(height-*y) {
-                if offset > i - 1{
-                    break;
-                }
-                //println!("Checking for square with side length {} and offset {}", i, offset);
-                //println!("Checking for square with corners at ({}, {}), ({}, {}), ({}, {})", *x - offset, *y+i - offset, *x+i - offset * 2, *y+i , *x+i - offset, *y + offset);
-                match tree_positions.contains(&(*x - offset, *y+i - offset)) && tree_positions.contains(&(*x+i - offset * 2, *y+i))  && tree_positions.contains(&(*x+i - offset, *y + offset)) {
-                    true => {
-                        //println!("Found square with corners at ({}, {}), ({}, {}), ({}, {})", *x - offset, *y+i - offset, *x+i - offset * 2, *y+i , *x+i - offset, *y + offset);
-                        counter += 1;
-                    }
-                    false => (),
-                }
-            }
-        }
-    }
-
-    Some(counter)
+    Some(count)
 }
 
 #[cfg(test)]
