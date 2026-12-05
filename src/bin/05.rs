@@ -73,7 +73,6 @@ pub fn part_one(input: &str) -> Option<u64> {
     let mut reachable: HashSet<u64> = ops.iter().filter_map(|op| op.start()).collect();
     let mut frontier: Vec<u64> = reachable.iter().copied().collect();
 
-    // Sequences of 2 and 3 buttons: extend every distinct value from the previous length.
     for _ in 1..3 {
         let next: HashSet<u64> = frontier
             .iter()
@@ -86,8 +85,33 @@ pub fn part_one(input: &str) -> Option<u64> {
     Some(reachable.iter().sum())
 }
 
-pub fn part_two(_input: &str) -> Option<u64> {
-    None
+pub fn part_two(input: &str) -> Option<u64> {
+    let ops: Vec<Op> = input
+        .split('[')
+        .skip(1) // Ignore text before the first '['
+        .filter_map(|s| s.split_once(']'))
+        .map(|(inside, _)| Op::parse(inside))
+        .collect();
+
+    let mut reachable: HashSet<u64> = ops.iter().filter_map(|op| op.start()).collect();
+    let mut frontier: Vec<u64> = reachable.iter().copied().collect();
+
+    for _ in 1.. {
+        let next: HashSet<u64> = frontier
+            .iter()
+            .flat_map(|&v| ops.iter().filter_map(move |op| op.apply(v)))
+            .filter(|v| *v <= 9999)
+            .collect();
+
+        if next.len() == 0 || next.iter().all(|t| reachable.contains(t)) {
+            break;
+        }
+
+        reachable.extend(&next);
+        frontier = next.into_iter().collect();
+    }
+
+    Some(reachable.iter().sum())
 }
 
 #[cfg(test)]
