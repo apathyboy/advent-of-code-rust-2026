@@ -3,7 +3,7 @@ use std::collections::HashSet;
 
 advent_of_code::solution!(4);
 
-fn find_cost2(input: &str) -> Option<u64> {
+fn find_cost(input: &str) -> Option<u64> {
     for chunk_size in 1..input.len() {
         let mut found = true;
         let chunks = input.as_bytes().chunks(chunk_size).collect_vec();
@@ -30,13 +30,13 @@ fn find_cost2(input: &str) -> Option<u64> {
 }
 
 pub fn part_one(input: &str) -> Option<u64> {
-    input.lines().map(find_cost2).sum()
+    input.lines().map(find_cost).sum()
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
     let input2 = input.lines().collect::<Vec<_>>().join("");
 
-    find_cost2(&input2)
+    find_cost(&input2)
 }
 
 #[cfg(test)]
@@ -45,22 +45,22 @@ mod tests {
 
     #[test]
     fn test_find_cost() {
-        let result = find_cost2("rgbrgbrgbr");
+        let result = find_cost("rgbrgbrgbr");
         assert_eq!(result, Some(3));
 
-        let result = find_cost2("o??v???y");
+        let result = find_cost("o??v???y");
         assert_eq!(result, Some(5));
     }
 
     #[test]
     fn test_find_cost2() {
-        let result = find_cost2("og?");
+        let result = find_cost("og?");
         assert_eq!(result, Some(2));
     }
 
     #[test]
     fn test_find_cost3() {
-        let result = find_cost2("bo?r?g");
+        let result = find_cost("bo?r?g");
         assert_eq!(result, Some(6));
     }
 
