@@ -1,6 +1,9 @@
 use std::collections::HashSet;
 
 advent_of_code::solution!(5);
+
+const LIMIT: u64 = 9999;
+
 fn to_octal_digits(mut n: u64) -> u64 {
     let mut result = 0;
     let mut place = 1;
@@ -24,7 +27,6 @@ enum Op<'a> {
 }
 
 impl<'a> Op<'a> {
-    /// Checked in the same order as before: number, '*', '/', 'o', 'b', "->".
     fn parse(s: &'a str) -> Self {
         if let Ok(n) = s.parse() {
             return Op::Append(n);
@@ -65,7 +67,7 @@ impl<'a> Op<'a> {
 pub fn part_one(input: &str) -> Option<u64> {
     let ops: Vec<Op> = input
         .split('[')
-        .skip(1) // Ignore text before the first '['
+        .skip(1)
         .filter_map(|s| s.split_once(']'))
         .map(|(inside, _)| Op::parse(inside))
         .collect();
@@ -88,30 +90,38 @@ pub fn part_one(input: &str) -> Option<u64> {
 pub fn part_two(input: &str) -> Option<u64> {
     let ops: Vec<Op> = input
         .split('[')
-        .skip(1) // Ignore text before the first '['
+        .skip(1)
         .filter_map(|s| s.split_once(']'))
         .map(|(inside, _)| Op::parse(inside))
         .collect();
 
-    let mut reachable: HashSet<u64> = ops.iter().filter_map(|op| op.start()).collect();
-    let mut frontier: Vec<u64> = reachable.iter().copied().collect();
+    let mut seen = vec![false; LIMIT as usize + 1];
+    let mut big_starts = Vec::new();
+    let mut stack = Vec::new();
 
-    for _ in 1.. {
-        let next: HashSet<u64> = frontier
-            .iter()
-            .flat_map(|&v| ops.iter().filter_map(move |op| op.apply(v)))
-            .filter(|v| *v <= 9999)
-            .collect();
-
-        if next.len() == 0 || next.iter().all(|t| reachable.contains(t)) {
-            break;
+    for v in ops.iter().filter_map(|op| op.start()) {
+        if v > LIMIT {
+            big_starts.push(v);
+        } else if !std::mem::replace(&mut seen[v as usize], true) {
+            stack.push(v);
         }
+    }
+    big_starts.sort_unstable();
+    big_starts.dedup();
+    stack.extend(&big_starts);
 
-        reachable.extend(&next);
-        frontier = next.into_iter().collect();
+    while let Some(v) = stack.pop() {
+        for op in &ops {
+            if let Some(w) = op.apply(v) {
+                if w <= LIMIT && !std::mem::replace(&mut seen[w as usize], true) {
+                    stack.push(w);
+                }
+            }
+        }
     }
 
-    Some(reachable.iter().sum())
+    let small: u64 = (0..=LIMIT).filter(|&v| seen[v as usize]).sum();
+    Some(small + big_starts.iter().sum::<u64>())
 }
 
 #[cfg(test)]
