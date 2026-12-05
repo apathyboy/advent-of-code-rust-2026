@@ -1,11 +1,9 @@
 use std::collections::HashSet;
 
 advent_of_code::solution!(5);
-
 fn to_octal_digits(mut n: u64) -> u64 {
     let mut result = 0;
     let mut place = 1;
-
     while n > 0 {
         result += (n % 8) * place;
         n /= 8;
@@ -14,120 +12,78 @@ fn to_octal_digits(mut n: u64) -> u64 {
     result
 }
 
-fn calculate(input1: u64, operation: &str) -> Option<u64> {
-    let mut val1 = input1;
+#[derive(Clone, Copy)]
+enum Op<'a> {
+    Append(u64),
+    Mul(u64),
+    Div(u64),
+    Octal,
+    Backspace,
+    Replace(&'a str, &'a str),
+    Noop,
+}
 
-    if let Some(val2) = operation.parse::<u64>().ok() {
-        val1 = (10 * val1) + val2;
-    } else if operation.starts_with('*') {
-        if let Some(val2) = operation
-            .strip_prefix('*')
-            .and_then(|rest| rest.parse::<u64>().ok())
-        {
-            val1 = val1 * val2;
+impl<'a> Op<'a> {
+    /// Checked in the same order as before: number, '*', '/', 'o', 'b', "->".
+    fn parse(s: &'a str) -> Self {
+        if let Ok(n) = s.parse() {
+            return Op::Append(n);
         }
-    } else if operation.starts_with('/') {
-        if let Some(val2) = operation
-            .strip_prefix('/')
-            .and_then(|rest| rest.parse::<u64>().ok())
-        {
-            val1 = val1 / val2;
+        match s.as_bytes().first() {
+            Some(b'*') => s[1..].parse().map_or(Op::Noop, Op::Mul),
+            Some(b'/') => s[1..].parse().map_or(Op::Noop, Op::Div),
+            Some(b'o') => Op::Octal,
+            Some(b'b') => Op::Backspace,
+            _ => s
+                .split_once("->")
+                .map_or(Op::Noop, |(old, new)| Op::Replace(old, new)),
         }
-    } else if operation.starts_with('o') {
-        val1 = to_octal_digits(val1);
-    } else if operation.starts_with('b') {
-        let mut str_val1 = val1.to_string();
-
-        if str_val1.len() == 1 {
-            val1 = 0;
-        } else {
-            let _ = str_val1.pop();
-            val1 = str_val1.parse::<u64>().ok()?;
-        }
-    } else if operation.contains("->") {
-        let (old, new) = operation.split_once("->")?;
-        let str_val1 = val1.to_string();
-        let new_val1 = str_val1.replace(old, new);
-
-        val1 = new_val1.parse::<u64>().ok()?;
     }
 
-    Some(val1)
+    /// Value produced when this op is the first button pressed.
+    fn start(self) -> Option<u64> {
+        match self {
+            Op::Append(n) => Some(n),
+            Op::Replace("0", new) => new.parse().ok(),
+            _ => None,
+        }
+    }
+
+    fn apply(self, v: u64) -> Option<u64> {
+        Some(match self {
+            Op::Append(n) => 10 * v + n,
+            Op::Mul(n) => v * n,
+            Op::Div(n) => v / n,
+            Op::Octal => to_octal_digits(v),
+            Op::Backspace => v / 10,
+            Op::Replace(old, new) => v.to_string().replace(old, new).parse().ok()?,
+            Op::Noop => v,
+        })
+    }
 }
 
 pub fn part_one(input: &str) -> Option<u64> {
-    let slices: Vec<&str> = input
+    let ops: Vec<Op> = input
         .split('[')
         .skip(1) // Ignore text before the first '['
-        .filter_map(|s| s.split_once(']').map(|(inside, _)| inside))
+        .filter_map(|s| s.split_once(']'))
+        .map(|(inside, _)| Op::parse(inside))
         .collect();
 
-    let mut reachables: HashSet<u64> = HashSet::new();
+    let mut reachable: HashSet<u64> = ops.iter().filter_map(|op| op.start()).collect();
+    let mut frontier: Vec<u64> = reachable.iter().copied().collect();
 
-    // 1-element permutations
-    for &a in &slices {
-        if let Some(val) = a.parse::<u64>().ok() {
-            reachables.insert(val);
-        } else if a.contains("->") {
-            let (old, new) = a.split_once("->")?;
-
-            if old == "0" {
-                if let Some(val1) = new.parse::<u64>().ok() {
-                    reachables.insert(val1);
-                }
-            }
-        }
+    // Sequences of 2 and 3 buttons: extend every distinct value from the previous length.
+    for _ in 1..3 {
+        let next: HashSet<u64> = frontier
+            .iter()
+            .flat_map(|&v| ops.iter().filter_map(move |op| op.apply(v)))
+            .collect();
+        reachable.extend(&next);
+        frontier = next.into_iter().collect();
     }
 
-    // 2-element permutations
-    for &a in &slices {
-        for &b in &slices {
-            if let Some(val1) = a.parse::<u64>().ok() {
-                if let Some(val2) = calculate(val1, b) {
-                    reachables.insert(val2);
-                }
-            } else if a.contains("->") {
-                let (old, new) = a.split_once("->")?;
-
-                if old == "0" {
-                    if let Some(val1) = new.parse::<u64>().ok() {
-                        if let Some(val2) = calculate(val1, b) {
-                            reachables.insert(val2);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // 3-element permutations
-    for &a in &slices {
-        for &b in &slices {
-            for &c in &slices {
-                if let Some(val1) = a.parse::<u64>().ok() {
-                    if let Some(val2) = calculate(val1, b) {
-                        if let Some(val3) = calculate(val2, c) {
-                            reachables.insert(val3);
-                        }
-                    }
-                } else if a.contains("->") {
-                    let (old, new) = a.split_once("->")?;
-
-                    if old == "0" {
-                        if let Some(val1) = new.parse::<u64>().ok() {
-                            if let Some(val2) = calculate(val1, b) {
-                                if let Some(val3) = calculate(val2, c) {
-                                    reachables.insert(val3);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Some(reachables.iter().sum())
+    Some(reachable.iter().sum())
 }
 
 pub fn part_two(_input: &str) -> Option<u64> {
