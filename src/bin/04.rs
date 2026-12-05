@@ -1,32 +1,24 @@
-use itertools::Itertools;
-use std::collections::HashSet;
-
 advent_of_code::solution!(4);
 
+const WILDCARD: u8 = b'?';
+
+fn has_period(bytes: &[u8], period: usize) -> bool {
+    (0..period).all(|i| {
+        let mut expected = None;
+        bytes[i..]
+            .iter()
+            .step_by(period)
+            .filter(|&&b| b != WILDCARD)
+            .all(|&b| *expected.get_or_insert(b) == b)
+    })
+}
+
 fn find_cost(input: &str) -> Option<u64> {
-    for chunk_size in 1..input.len() {
-        let mut found = true;
-        let chunks = input.as_bytes().chunks(chunk_size).collect_vec();
-
-        for n in 0..chunk_size {
-            let unique_nth: HashSet<char> = chunks
-                .iter()
-                .filter_map(|chunk| chunk.get(n).copied())
-                .map(|b| b as char)
-                .collect();
-
-            if unique_nth.len() != 1 && !(unique_nth.contains(&'?') && unique_nth.len() <= 2) {
-                found = false;
-                break;
-            }
-        }
-
-        if found {
-            return Some(chunk_size as u64);
-        }
-    }
-
-    Some(input.len() as u64)
+    let bytes = input.as_bytes();
+    let period = (1..bytes.len())
+        .find(|&k| has_period(bytes, k))
+        .unwrap_or(bytes.len());
+    Some(period as u64)
 }
 
 pub fn part_one(input: &str) -> Option<u64> {
