@@ -15,6 +15,7 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 | [Day 4](https://adventofcode.com/2026/day/4) | ⭐ | ⭐ |
 | [Day 5](https://adventofcode.com/2026/day/5) | ⭐ | ⭐ |
 | [Day 6](https://adventofcode.com/2026/day/6) | ⭐ | ⭐ |
+| [Day 7](https://adventofcode.com/2026/day/6) | ⭐ |  |
 <!--- advent_readme_stars table --->
 
 <!--- benchmarking table --->
@@ -28,7 +29,8 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 | [Day 4](./src/bin/04.rs) | `52.7µs` | `66.2µs` |
 | [Day 5](./src/bin/05.rs) | `6.1µs` | `775.0µs` |
 | [Day 6](./src/bin/06.rs) | `74.4µs` | `73.3µs` |
+| [Day 7](./src/bin/07.rs) | `168.3µs` | `-` |
 
-**Total: 2.38ms**
+**Total: 2.55ms**
 <!--- benchmarking table --->
 
