@@ -1,312 +1,142 @@
-use std::collections::VecDeque;
-
 advent_of_code::solution!(9);
 
-fn is_left_facing(x: usize, y: usize, map: &Vec<Vec<char>>) -> bool {
-    let val = map[y][x];
-    val == '-' || val == '7' || val == 'J'
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Dir {
+    Up,
+    Down,
+    Left,
+    Right,
 }
 
-fn is_right_facing(x: usize, y: usize, map: &Vec<Vec<char>>) -> bool {
-    let val = map[y][x];
-    val == '-' || val == 'F' || val == 'L'
-}
+use Dir::*;
 
-fn is_up_facing(x: usize, y: usize, map: &Vec<Vec<char>>) -> bool {
-    let val = map[y][x];
-    val == '|' || val == 'J' || val == 'L'
-}
+const DIRS: [Dir; 4] = [Up, Down, Left, Right];
 
-fn is_down_facing(x: usize, y: usize, map: &Vec<Vec<char>>) -> bool {
-    let val = map[y][x];
-    val == '|' || val == 'F' || val == '7'
-}
-
-fn is_damaged(x: usize, y: usize, map: &Vec<Vec<char>>) -> bool {
-    let val = map[y][x];
-    val == '.'
-}
-
-fn is_down_right_corner(x: usize, y: usize, length: usize, map: &Vec<Vec<char>>) -> bool {
-    if x == length - 1 || y == length - 1 {
-        return false;
+impl Dir {
+    const fn bit(self) -> u8 {
+        1 << self as u8
     }
 
-    if is_left_facing(x + 1, y, map) && is_up_facing(x, y + 1, map) {
-        return true;
-    }
-
-    // Check that the position above does not point toward it and is not a damaged place
-    if y > 0 && (is_down_facing(x, y - 1, map) || is_damaged(x, y - 1, map)) {
-        return false;
-    }
-
-    // Check that the position left of this does not point toward it and is not a damaged place
-    if x > 0 && (is_right_facing(x - 1, y, map) || is_damaged(x - 1, y, map)) {
-        return false;
-    }
-
-    if is_left_facing(x + 1, y, map) && is_damaged(x, y + 1, map) {
-        return true;
-    }
-
-    if is_up_facing(x, y + 1, map) && is_damaged(x + 1, y, map) {
-        return true;
-    }
-
-    if is_damaged(x, y + 1, map) && is_damaged(x + 1, y, map) {
-        return true;
-    }
-
-    false
-}
-
-fn is_down_left_corner(x: usize, y: usize, length: usize, map: &Vec<Vec<char>>) -> bool {
-    if x == 0 || y == length - 1 {
-        return false;
-    }
-
-    if is_right_facing(x - 1, y, map) && is_up_facing(x, y + 1, map) {
-        return true;
-    }
-
-    // Check that the position above does not point toward it and is not a damaged place
-    if y > 0 && (is_down_facing(x, y - 1, map) || is_damaged(x, y - 1, map)) {
-        return false;
-    }
-
-    // Check that the position right of this does not point toward it and is not a damaged place
-    if x < length - 1 && (is_left_facing(x + 1, y, map) || is_damaged(x + 1, y, map)) {
-        return false;
-    }
-
-    if is_right_facing(x - 1, y, map) && is_damaged(x, y + 1, map) {
-        return true;
-    }
-
-    if is_damaged(x - 1, y, map) && is_up_facing(x, y + 1, map) {
-        return true;
-    }
-
-    if is_damaged(x - 1, y, map) && is_damaged(x, y + 1, map) {
-        return true;
-    }
-
-    false
-}
-
-fn is_up_right_corner(x: usize, y: usize, length: usize, map: &Vec<Vec<char>>) -> bool {
-    if x == length - 1 || y == 0 {
-        return false;
-    }
-
-    if is_left_facing(x + 1, y, map) && is_down_facing(x, y - 1, map) {
-        return true;
-    }
-
-    // Check that the position below does not point toward it and is not a damaged place
-    if y < length - 1 && (is_up_facing(x, y + 1, map) || is_damaged(x, y + 1, map)) {
-        return false;
-    }
-
-    // Check that the position left of this does not point toward it and is not a damaged place
-    if x > 0 && (is_right_facing(x - 1, y, map) || is_damaged(x - 1, y, map)) {
-        return false;
-    }
-
-    if is_left_facing(x + 1, y, map) && is_damaged(x, y - 1, map) {
-        return true;
-    }
-
-    if is_damaged(x + 1, y, map) && is_down_facing(x, y - 1, map) {
-        return true;
-    }
-
-    if is_damaged(x + 1, y, map) && is_damaged(x, y - 1, map) {
-        return true;
-    }
-
-    false
-}
-
-fn is_up_left_corner(x: usize, y: usize, length: usize, map: &Vec<Vec<char>>) -> bool {
-    if x == 0 || y == 0 {
-        return false;
-    }
-
-    if is_right_facing(x - 1, y, map) && is_down_facing(x, y - 1, map) {
-        return true;
-    }
-
-    // Check that the position below does not point toward it and is not a damaged place
-    if y < length - 1 && (is_up_facing(x, y + 1, map) || is_damaged(x, y + 1, map)) {
-        return false;
-    }
-
-    // Check that the position right of this does not point toward it and is not a damaged place
-    if x < length - 1 && (is_left_facing(x + 1, y, map) || is_damaged(x + 1, y, map)) {
-        return false;
-    }
-
-    if is_right_facing(x - 1, y, map) && is_damaged(x, y - 1, map) {
-        return true;
-    }
-
-    if is_damaged(x - 1, y, map) && is_down_facing(x, y - 1, map) {
-        return true;
-    }
-
-    if is_damaged(x - 1, y, map) && is_damaged(x, y - 1, map) {
-        return true;
-    }
-
-    false
-}
-
-fn is_horizontal(x: usize, y: usize, length: usize, map: &Vec<Vec<char>>) -> bool {
-    if x == 0 || x == length - 1 {
-        return false;
-    }
-
-    if is_right_facing(x - 1, y, map) && is_left_facing(x + 1, y, map) {
-        return true;
-    }
-
-    // Check that the position below does not point toward it and is not a damaged place
-    if y < length - 1 && (is_up_facing(x, y + 1, map) || is_damaged(x, y + 1, map)) {
-        return false;
-    }
-
-    // Check that the position above does not point toward it and is not a damaged place
-    if y > 0 && (is_down_facing(x, y - 1, map) || is_damaged(x, y - 1, map)) {
-        return false;
-    }
-
-    if is_damaged(x - 1, y, map) && is_left_facing(x + 1, y, map) {
-        return true;
-    }
-
-    if is_right_facing(x - 1, y, map) && is_damaged(x + 1, y, map) {
-        return true;
-    }
-
-    if is_damaged(x - 1, y, map) && is_damaged(x + 1, y, map) {
-        return true;
-    }
-
-    false
-}
-
-fn is_vertical(x: usize, y: usize, length: usize, map: &Vec<Vec<char>>) -> bool {
-    if y == 0 || y == length - 1 {
-        return false;
-    }
-
-    if is_up_facing(x, y + 1, map) && is_down_facing(x, y - 1, map) {
-        return true;
-    }
-
-    // Check that the position right of this does not point toward it and is not a damaged place
-    if x < length - 1 && (is_left_facing(x + 1, y, map) || is_damaged(x + 1, y, map)) {
-        return false;
-    }
-
-    // Check that the position left of this does not point toward it and is not a damaged place
-    if x > 0 && (is_right_facing(x - 1, y, map) || is_damaged(x - 1, y, map)) {
-        return false;
-    }
-
-    if is_damaged(x, y - 1, map) && is_up_facing(x, y + 1, map) {
-        return true;
-    }
-
-    if is_down_facing(x, y - 1, map) && is_damaged(x, y + 1, map) {
-        return true;
-    }
-
-    if is_damaged(x, y - 1, map) && is_damaged(x, y + 1, map) {
-        return true;
-    }
-
-    false
-}
-
-fn print_map(map: &Vec<Vec<char>>) {
-    for line in map {
-        println!("{}", line.iter().collect::<String>());
-    }
-
-    println!();
-}
-
-fn calculate_position_factor(x: usize, y: usize) -> usize {
-    1 + y + (x * 1000)
-}
-
-fn calculate_print_time(map: &Vec<Vec<char>>) -> usize {
-    let map_length = map.len();
-    let mut print_time = 0;
-    for y in 0..map_length {
-        for x in 0..map_length {
-            let trace_print_time = trace_print_time(map[y][x]);
-            let position_factor = calculate_position_factor(x, y);
-
-            print_time += trace_print_time * position_factor;
+    fn opposite(self) -> Dir {
+        match self {
+            Up => Down,
+            Down => Up,
+            Left => Right,
+            Right => Left,
         }
     }
-
-    print_time
 }
 
-fn trace_print_time(trace: char) -> usize {
-    match trace {
-        '|' => 2,
-        '-' => 3,
-        'F' => 5,
-        '7' => 7,
-        'L' => 11,
-        'J' => 13,
-        _ => 0,
+const PIECES: [(u8, u8); 6] = [
+    (b'F', Right.bit() | Down.bit()),
+    (b'7', Left.bit() | Down.bit()),
+    (b'L', Right.bit() | Up.bit()),
+    (b'J', Left.bit() | Up.bit()),
+    (b'-', Left.bit() | Right.bit()),
+    (b'|', Up.bit() | Down.bit()),
+];
+
+fn connections(c: u8) -> u8 {
+    PIECES
+        .iter()
+        .find(|&&(p, _)| p == c)
+        .map_or(0, |&(_, sides)| sides)
+}
+
+fn piece_with(sides: u8) -> Option<u8> {
+    PIECES.iter().find(|&&(_, s)| s == sides).map(|&(p, _)| p)
+}
+
+fn step(size: usize, cell: usize, d: Dir) -> Option<usize> {
+    let (x, y) = (cell % size, cell / size);
+    match d {
+        Up if y > 0 => Some(cell - size),
+        Down if y + 1 < size => Some(cell + size),
+        Left if x > 0 => Some(cell - 1),
+        Right if x + 1 < size => Some(cell + 1),
+        _ => None,
     }
 }
 
-fn fill_damaged(map: &mut Vec<Vec<char>>) {
-    let map_length = map.len();
+fn parse(input: &str) -> (Vec<u8>, usize) {
+    let lines: Vec<&[u8]> = input.lines().map(str::as_bytes).collect();
+    let size = lines.len();
+    let cells = lines
+        .iter()
+        .flat_map(|line| &line[..size])
+        .copied()
+        .collect();
+    (cells, size)
+}
+
+fn position_factor(x: usize, y: usize) -> usize {
+    1 + y + 1000 * x
+}
+
+fn print_time(cells: &[u8], size: usize) -> usize {
+    cells
+        .iter()
+        .enumerate()
+        .map(|(i, &c)| {
+            let weight = match c {
+                b'|' => 2,
+                b'-' => 3,
+                b'F' => 5,
+                b'7' => 7,
+                b'L' => 11,
+                b'J' => 13,
+                _ => 0,
+            };
+            weight * position_factor(i % size, i / size)
+        })
+        .sum()
+}
+
+fn repair(cells: &[u8], size: usize, cell: usize) -> Option<u8> {
+    let (mut points, mut damaged) = (0, 0);
+    for d in DIRS {
+        match step(size, cell, d).map(|n| cells[n]) {
+            Some(b'.') => damaged |= d.bit(),
+            Some(c) if connections(c) & d.opposite().bit() != 0 => points |= d.bit(),
+            _ => {}
+        }
+    }
+    let open = points | damaged;
+
+    PIECES
+        .iter()
+        .find(|&&(_, s)| points & s == s || (open & s == s && open & !s == 0))
+        .map(|&(piece, _)| piece)
+}
+
+fn fill_damaged(cells: &mut [u8], size: usize) {
+    let mut damaged: Vec<usize> = (0..size)
+        .flat_map(|x| (0..size).map(move |y| y * size + x))
+        .filter(|&cell| cells[cell] == b'.')
+        .collect();
 
     loop {
-        let mut filled = false;
-
-        for x in 0..map_length {
-            for y in 0..map_length {
-                if map[y][x] == '.' {
-                    if is_down_right_corner(x, y, map_length, map) {
-                        map[y][x] = 'F';
-                        filled = true;
-                    } else if is_down_left_corner(x, y, map_length, map) {
-                        map[y][x] = '7';
-                        filled = true;
-                    } else if is_up_right_corner(x, y, map_length, map) {
-                        map[y][x] = 'L';
-                        filled = true;
-                    } else if is_up_left_corner(x, y, map_length, map) {
-                        map[y][x] = 'J';
-                        filled = true;
-                    } else if is_horizontal(x, y, map_length, map) {
-                        map[y][x] = '-';
-                        filled = true;
-                    } else if is_vertical(x, y, map_length, map) {
-                        map[y][x] = '|';
-                        filled = true;
-                    }
-                }
+        let before = damaged.len();
+        damaged.retain(|&cell| match repair(cells, size, cell) {
+            Some(piece) => {
+                cells[cell] = piece;
+                false
             }
-        }
-
-        if !filled {
+            None => true,
+        });
+        if damaged.len() == before {
             break;
         }
     }
 }
+
+pub fn part_one(input: &str) -> Option<usize> {
+    let (mut cells, size) = parse(input);
+    fill_damaged(&mut cells, size);
+    Some(print_time(&cells, size))
+}
+
+// ---------------------------------------------------------------- part two
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Edge {
@@ -315,112 +145,62 @@ enum Edge {
     No,
 }
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Dir {
-    Up,
-    Down,
-    Left,
-    Right,
-}
-
-const DIRS: [Dir; 4] = [Dir::Up, Dir::Down, Dir::Left, Dir::Right];
-
-fn trace_sides(trace: char) -> Option<[Dir; 2]> {
-    match trace {
-        '|' => Some([Dir::Up, Dir::Down]),
-        '-' => Some([Dir::Left, Dir::Right]),
-        'F' => Some([Dir::Right, Dir::Down]),
-        '7' => Some([Dir::Left, Dir::Down]),
-        'L' => Some([Dir::Right, Dir::Up]),
-        'J' => Some([Dir::Left, Dir::Up]),
-        _ => None,
-    }
-}
-
-fn trace_from_sides(a: Dir, b: Dir) -> char {
-    for trace in ['|', '-', 'F', '7', 'L', 'J'] {
-        let sides = trace_sides(trace).unwrap();
-        if sides.contains(&a) && sides.contains(&b) && a != b {
-            return trace;
-        }
-    }
-    unreachable!("a cell always has two different sides");
-}
-
-type Step = Result<bool, ()>;
+struct Contradiction;
 
 #[derive(Clone)]
 struct Board {
-    width: usize,
-    height: usize,
-    horiz: Vec<Vec<Edge>>,
-    vert: Vec<Vec<Edge>>,
-    blocked: Vec<Vec<bool>>,
+    size: usize,
+    right: Vec<Edge>,
+    down: Vec<Edge>,
+    blocked: Vec<bool>,
     parent: Vec<usize>,
     yes_edges: usize,
     circuit_cells: usize,
 }
 
 impl Board {
-    fn from_map(map: &Vec<Vec<char>>) -> Result<Board, ()> {
-        let height = map.len();
-        let width = map[0].len();
-        let blocked: Vec<Vec<bool>> = map
-            .iter()
-            .map(|row| row.iter().map(|&c| c == '#').collect())
-            .collect();
-        let circuit_cells = blocked.iter().flatten().filter(|&&b| !b).count();
-
+    fn new(cells: &[u8], size: usize) -> Result<Board, Contradiction> {
+        let blocked: Vec<bool> = cells.iter().map(|&c| c == b'#').collect();
         let mut board = Board {
-            width,
-            height,
-            horiz: vec![vec![Edge::Unknown; width.saturating_sub(1)]; height],
-            vert: vec![vec![Edge::Unknown; width]; height.saturating_sub(1)],
+            size,
+            right: vec![Edge::Unknown; cells.len()],
+            down: vec![Edge::Unknown; cells.len()],
+            circuit_cells: blocked.iter().filter(|&&b| !b).count(),
             blocked,
-            parent: (0..width * height).collect(),
+            parent: (0..cells.len()).collect(),
             yes_edges: 0,
-            circuit_cells,
         };
 
-        for y in 0..height {
-            for x in 0..width {
-                if board.blocked[y][x] {
-                    for d in DIRS {
-                        board.set(x, y, d, Edge::No)?;
-                    }
-                } else if let Some(sides) = trace_sides(map[y][x]) {
-                    for d in DIRS {
-                        let value = if sides.contains(&d) {
-                            Edge::Yes
-                        } else {
-                            Edge::No
-                        };
-                        board.set(x, y, d, value)?;
-                    }
+        for (cell, &c) in cells.iter().enumerate() {
+            let known = if board.blocked[cell] {
+                Some(0)
+            } else {
+                Some(connections(c)).filter(|&sides| sides != 0)
+            };
+            if let Some(sides) = known {
+                for d in DIRS {
+                    let value = if sides & d.bit() != 0 {
+                        Edge::Yes
+                    } else {
+                        Edge::No
+                    };
+                    board.set(cell, d, value)?;
                 }
             }
         }
-
         Ok(board)
     }
 
-    fn neighbour(&self, x: usize, y: usize, d: Dir) -> Option<(usize, usize)> {
-        match d {
-            Dir::Up if y > 0 => Some((x, y - 1)),
-            Dir::Down if y + 1 < self.height => Some((x, y + 1)),
-            Dir::Left if x > 0 => Some((x - 1, y)),
-            Dir::Right if x + 1 < self.width => Some((x + 1, y)),
-            _ => None,
-        }
+    fn slot(&self, cell: usize, d: Dir) -> Option<(bool, usize)> {
+        let other = step(self.size, cell, d)?;
+        Some((matches!(d, Up | Down), cell.min(other)))
     }
 
-    fn get(&self, x: usize, y: usize, d: Dir) -> Edge {
-        match d {
-            Dir::Right if x + 1 < self.width => self.horiz[y][x],
-            Dir::Left if x > 0 => self.horiz[y][x - 1],
-            Dir::Down if y + 1 < self.height => self.vert[y][x],
-            Dir::Up if y > 0 => self.vert[y - 1][x],
-            _ => Edge::No, // off the grid
+    fn get(&self, cell: usize, d: Dir) -> Edge {
+        match self.slot(cell, d) {
+            Some((false, i)) => self.right[i],
+            Some((true, i)) => self.down[i],
+            None => Edge::No,
         }
     }
 
@@ -431,157 +211,125 @@ impl Board {
         }
         let mut cell = cell;
         while self.parent[cell] != root {
-            let next = self.parent[cell];
-            self.parent[cell] = root;
-            cell = next;
+            cell = std::mem::replace(&mut self.parent[cell], root);
         }
         root
     }
 
-    fn set(&mut self, x: usize, y: usize, d: Dir, value: Edge) -> Step {
-        let Some((nx, ny)) = self.neighbour(x, y, d) else {
-            // The border can only ever be No.
+    fn set(&mut self, cell: usize, d: Dir, value: Edge) -> Result<bool, Contradiction> {
+        let Some((vertical, i)) = self.slot(cell, d) else {
             return if value == Edge::No {
                 Ok(false)
             } else {
-                Err(())
+                Err(Contradiction)
             };
         };
 
-        let current = self.get(x, y, d);
+        let current = self.get(cell, d);
         if current == value {
             return Ok(false);
         }
         if current != Edge::Unknown {
-            return Err(());
+            return Err(Contradiction);
         }
 
         if value == Edge::Yes {
-            let a = self.find(y * self.width + x);
-            let b = self.find(ny * self.width + nx);
-            if a == b {
-                if self.yes_edges + 1 != self.circuit_cells {
-                    return Err(());
-                }
-            } else {
+            let other = step(self.size, cell, d).expect("slot exists, so the neighbour does");
+            let (a, b) = (self.find(cell), self.find(other));
+            if a != b {
                 self.parent[a] = b;
+            } else if self.yes_edges + 1 != self.circuit_cells {
+                return Err(Contradiction);
             }
             self.yes_edges += 1;
         }
 
-        match d {
-            Dir::Right => self.horiz[y][x] = value,
-            Dir::Left => self.horiz[y][x - 1] = value,
-            Dir::Down => self.vert[y][x] = value,
-            Dir::Up => self.vert[y - 1][x] = value,
+        if vertical {
+            self.down[i] = value;
+        } else {
+            self.right[i] = value;
         }
         Ok(true)
     }
 
-    fn check_cell(&mut self, x: usize, y: usize) -> Step {
-        if self.blocked[y][x] {
+    fn check_cell(&mut self, cell: usize) -> Result<bool, Contradiction> {
+        if self.blocked[cell] {
             return Ok(false);
         }
 
-        let yes = DIRS
-            .iter()
-            .filter(|&&d| self.get(x, y, d) == Edge::Yes)
-            .count();
-        let unknown = DIRS
-            .iter()
-            .filter(|&&d| self.get(x, y, d) == Edge::Unknown)
-            .count();
-
+        let count = |e| DIRS.iter().filter(|&&d| self.get(cell, d) == e).count();
+        let (yes, unknown) = (count(Edge::Yes), count(Edge::Unknown));
         if yes > 2 || yes + unknown < 2 {
-            return Err(());
+            return Err(Contradiction);
         }
 
-        let fill = if yes == 2 {
-            Edge::No
-        } else if yes + unknown == 2 {
-            Edge::Yes
-        } else {
-            return Ok(false);
+        let fill = match (yes, yes + unknown) {
+            (2, _) => Edge::No,
+            (_, 2) => Edge::Yes,
+            _ => return Ok(false),
         };
 
         let mut changed = false;
         for d in DIRS {
-            if self.get(x, y, d) == Edge::Unknown {
-                changed |= self.set(x, y, d, fill)?;
+            if self.get(cell, d) == Edge::Unknown {
+                changed |= self.set(cell, d, fill)?;
             }
         }
         Ok(changed)
     }
 
-    fn propagate(&mut self) -> Result<(), ()> {
-        let mut queue: VecDeque<(usize, usize)> = VecDeque::new();
-        for y in 0..self.height {
-            for x in 0..self.width {
-                queue.push_back((x, y));
-            }
-        }
-
-        while let Some((x, y)) = queue.pop_front() {
-            if self.check_cell(x, y)? {
-                for d in DIRS {
-                    if let Some(next) = self.neighbour(x, y, d) {
-                        queue.push_back(next);
-                    }
-                }
+    fn propagate(&mut self, mut queue: Vec<usize>) -> Result<(), Contradiction> {
+        while let Some(cell) = queue.pop() {
+            if self.check_cell(cell)? {
+                queue.extend(DIRS.iter().filter_map(|&d| step(self.size, cell, d)));
             }
         }
         Ok(())
     }
 
-    fn pick_edge(&self) -> Option<(usize, usize, Dir)> {
-        let mut best: Option<(usize, usize, usize, Dir)> = None;
-        for y in 0..self.height {
-            for x in 0..self.width {
-                let unknown: Vec<Dir> = DIRS
-                    .iter()
-                    .copied()
-                    .filter(|&d| self.get(x, y, d) == Edge::Unknown)
-                    .collect();
-                if let Some(&d) = unknown.first() {
-                    if best.map_or(true, |(_, _, count, _)| unknown.len() < count) {
-                        best = Some((x, y, unknown.len(), d));
-                    }
-                }
+    fn pick_edge(&self) -> Option<(usize, Dir)> {
+        let mut best: Option<(usize, usize, Dir)> = None;
+        for cell in 0..self.blocked.len() {
+            let mut unknown = DIRS.iter().filter(|&&d| self.get(cell, d) == Edge::Unknown);
+            let Some(&first) = unknown.next() else {
+                continue;
+            };
+            let count = 1 + unknown.count();
+            if best.map_or(true, |(_, best_count, _)| count < best_count) {
+                best = Some((cell, count, first));
             }
         }
-        best.map(|(x, y, _, d)| (x, y, d))
+        best.map(|(cell, _, d)| (cell, d))
     }
 
-    fn to_map(&self) -> Vec<Vec<char>> {
-        let mut map = vec![vec!['#'; self.width]; self.height];
-        for y in 0..self.height {
-            for x in 0..self.width {
-                if self.blocked[y][x] {
-                    continue;
+    fn to_cells(&self) -> Vec<u8> {
+        (0..self.blocked.len())
+            .map(|cell| {
+                if self.blocked[cell] {
+                    return b'#';
                 }
-                let sides: Vec<Dir> = DIRS
+                let yes = DIRS
                     .iter()
-                    .copied()
-                    .filter(|&d| self.get(x, y, d) == Edge::Yes)
-                    .collect();
-                map[y][x] = trace_from_sides(sides[0], sides[1]);
-            }
-        }
-        map
+                    .filter(|&&d| self.get(cell, d) == Edge::Yes)
+                    .fold(0, |sides, d| sides | d.bit());
+                piece_with(yes).expect("a solved cell has exactly two Yes edges")
+            })
+            .collect()
     }
 }
 
-fn solve(mut board: Board) -> Option<Board> {
-    board.propagate().ok()?;
+fn solve(mut board: Board, queue: Vec<usize>) -> Option<Board> {
+    board.propagate(queue).ok()?;
 
-    let Some((x, y, d)) = board.pick_edge() else {
+    let Some((cell, d)) = board.pick_edge() else {
         return Some(board);
     };
+    let other = step(board.size, cell, d)?;
 
     for guess in [Edge::Yes, Edge::No] {
         let mut attempt = board.clone();
-        if attempt.set(x, y, d, guess).is_ok() {
-            if let Some(solved) = solve(attempt) {
+        if attempt.set(cell, d, guess).is_ok() {
+            if let Some(solved) = solve(attempt, vec![cell, other]) {
                 return Some(solved);
             }
         }
@@ -589,27 +337,13 @@ fn solve(mut board: Board) -> Option<Board> {
     None
 }
 
-pub fn part_one(input: &str) -> Option<usize> {
-    let mut map: Vec<Vec<char>> = input.lines().map(|line| line.chars().collect()).collect();
-
-    fill_damaged(&mut map);
-    //print_map(&map);
-
-    Some(calculate_print_time(&map))
-}
-
 pub fn part_two(input: &str) -> Option<usize> {
-    let mut map: Vec<Vec<char>> = input.lines().map(|line| line.chars().collect()).collect();
+    let (mut cells, size) = parse(input);
+    fill_damaged(&mut cells, size);
 
-    fill_damaged(&mut map);
-
-    let board = Board::from_map(&map).ok()?;
-    let solved = solve(board)?;
-    let circuit = solved.to_map();
-
-    //print_map(&circuit);
-
-    Some(calculate_print_time(&circuit))
+    let board = Board::new(&cells, size).ok()?;
+    let solved = solve(board, (0..cells.len()).collect())?;
+    Some(print_time(&solved.to_cells(), size))
 }
 
 #[cfg(test)]
@@ -618,16 +352,14 @@ mod tests {
 
     #[test]
     fn test_calculate_position_factor() {
-        let result = calculate_position_factor(2, 25);
-        assert_eq!(result, 2026);
+        assert_eq!(position_factor(2, 25), 2026);
     }
 
     #[test]
     fn test_print_time_calculation() {
         let input = &advent_of_code::template::read_file_part("examples", DAY, 2);
-        let map: Vec<Vec<char>> = input.lines().map(|line| line.chars().collect()).collect();
-        let result = calculate_print_time(&map);
-        assert_eq!(result, 50104);
+        let (cells, size) = parse(input);
+        assert_eq!(print_time(&cells, size), 50104);
     }
 
     #[test]
